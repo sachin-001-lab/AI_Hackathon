@@ -1,0 +1,253 @@
+[
+  {
+    "id": "BUG-3312",
+    "title": "Connection pool exhaustion in v4.2 async batch worker under high latency",
+    "component": "Batch Sync",
+    "components": [
+      "Batch Sync",
+      "Gateway"
+    ],
+    "description": "AsyncBatchWorker leases an upstream connection per chunk and does not release the lease until the downstream ack arrives. When p99 ack latency exceeds ~300 ms the worker pool (default batch.worker.pool.max=32) drains at roughly 80% job progress; remaining chunks block on lease acquisition until BatchTimeoutException (ERR-GW-504) is raised. Host CPU/memory remain nominal because threads are parked, not busy. Log signature: PoolLeaseTimeout.",
+    "error_signatures": [
+      "ERR-GW-504",
+      "PoolLeaseTimeout",
+      "BatchTimeoutException"
+    ],
+    "affected_min": "4.2.0",
+    "affected_max": "4.2.1",
+    "fixed_in": null,
+    "target_fix": "4.2.2",
+    "status": "Fix in Progress",
+    "workaround_playbook": "PB-109",
+    "created": "2026-11-28",
+    "owner": "Batch Platform Team"
+  },
+  {
+    "id": "BUG-2987",
+    "title": "Thread-pool starvation in CSV/XLSX serializer for large report exports",
+    "component": "Reporting & Export",
+    "components": [
+      "Reporting & Export"
+    ],
+    "description": "ExportService submits row-serialization tasks to a bounded pool (export.serializer.threads=4) and the parent task waits on child futures in the same pool. For exports above ~50k rows all workers block on each other (nested-future starvation) and the export never completes; the UI spinner remains indefinitely. Small exports are unaffected. Thread dump shows xlsx-serializer threads in WAITING state.",
+    "error_signatures": [
+      "xlsx-serializer",
+      "ExportTimeout"
+    ],
+    "affected_min": "4.0.0",
+    "affected_max": "4.1.2",
+    "fixed_in": "4.1.3",
+    "target_fix": null,
+    "status": "Fixed",
+    "workaround_playbook": "PB-077",
+    "created": "2026-08-04",
+    "owner": "Reporting Team"
+  },
+  {
+    "id": "BUG-2710",
+    "title": "Token cache race condition causes SSO redirect loop (v3.x session manager)",
+    "component": "Auth / SSO",
+    "components": [
+      "Auth / SSO"
+    ],
+    "description": "Legacy SessionManager writes the SAML token to the cache asynchronously; when the browser follows the post-assertion redirect before the write completes, the session lookup misses and the user is redirected back to the IdP, producing a login loop. Session manager rewritten in 4.0.",
+    "error_signatures": [
+      "SessionLookupMiss",
+      "SAML"
+    ],
+    "affected_min": "3.6.0",
+    "affected_max": "3.8.9",
+    "fixed_in": "3.9.0",
+    "target_fix": null,
+    "status": "Fixed",
+    "workaround_playbook": "PB-088",
+    "created": "2025-03-22",
+    "owner": "Identity Team"
+  },
+  {
+    "id": "BUG-3001",
+    "title": "Rate limiter counts client retries against tenant quota (HTTP 429 amplification)",
+    "component": "Public API",
+    "components": [
+      "Public API"
+    ],
+    "description": "TokenBucketLimiter decrements the tenant bucket for retried requests including those rejected with 429, so clients with aggressive retry policies lock themselves out for the whole window. Response header X-RateLimit-Remaining stays 0.",
+    "error_signatures": [
+      "HTTP 429",
+      "X-RateLimit-Remaining"
+    ],
+    "affected_min": "4.0.0",
+    "affected_max": "4.2.1",
+    "fixed_in": null,
+    "target_fix": "4.3.1",
+    "status": "Open",
+    "workaround_playbook": "PB-060",
+    "created": "2026-10-03",
+    "owner": "API Team"
+  },
+  {
+    "id": "BUG-2650",
+    "title": "Scheduler skips jobs during DST fall-back transition",
+    "component": "Scheduler",
+    "components": [
+      "Scheduler"
+    ],
+    "description": "CronTrigger computes next-fire time in local wall-clock; during the repeated hour of a DST fall-back the trigger is considered already fired and is skipped.",
+    "error_signatures": [
+      "MisfireSkipped"
+    ],
+    "affected_min": "3.8.0",
+    "affected_max": "4.1.1",
+    "fixed_in": "4.1.2",
+    "target_fix": null,
+    "status": "Fixed",
+    "workaround_playbook": "PB-095",
+    "created": "2025-10-28",
+    "owner": "Scheduler Team"
+  },
+  {
+    "id": "BUG-3120",
+    "title": "SMTP relay connection not reused, causing notification queue backlog",
+    "component": "Notifications",
+    "components": [
+      "Notifications"
+    ],
+    "description": "NotificationDispatcher opens a new TLS session per message; relays with connection rate limits throttle the dispatcher and the outbound queue grows; alert emails arrive hours late.",
+    "error_signatures": [
+      "421 Too many connections",
+      "QueueDepthHigh"
+    ],
+    "affected_min": "4.1.0",
+    "affected_max": "4.2.1",
+    "fixed_in": null,
+    "target_fix": "4.2.2",
+    "status": "Fix in Progress",
+    "workaround_playbook": "PB-102",
+    "created": "2026-11-02",
+    "owner": "Platform Services"
+  },
+  {
+    "id": "BUG-2899",
+    "title": "Agent log rotation fails when disk >95% leading to collector crash loop",
+    "component": "Agent",
+    "components": [
+      "Agent"
+    ],
+    "description": "LogRotator requires temporary space equal to the active log size; on nearly full volumes rotation fails with ENOSPC and the collector process exits, systemd restarts it repeatedly.",
+    "error_signatures": [
+      "ENOSPC",
+      "collector exited"
+    ],
+    "affected_min": "3.9.0",
+    "affected_max": "4.0.9",
+    "fixed_in": "4.1.0",
+    "target_fix": null,
+    "status": "Fixed",
+    "workaround_playbook": "PB-064",
+    "created": "2026-02-05",
+    "owner": "Agent Team"
+  },
+  {
+    "id": "BUG-3205",
+    "title": "Oracle JDBC connector TLS 1.3 handshake failure with legacy cipher suites",
+    "component": "Connectors",
+    "components": [
+      "Connectors"
+    ],
+    "description": "Connector JVM in 4.2 disables TLS_RSA cipher suites; Oracle listeners configured with only legacy suites fail handshake with javax.net.ssl.SSLHandshakeException.",
+    "error_signatures": [
+      "SSLHandshakeException",
+      "ORA-29024"
+    ],
+    "affected_min": "4.2.0",
+    "affected_max": "4.2.9",
+    "fixed_in": null,
+    "target_fix": null,
+    "status": "Open",
+    "workaround_playbook": "PB-115",
+    "created": "2026-11-20",
+    "owner": "Connectors Team"
+  },
+  {
+    "id": "BUG-3044",
+    "title": "Dashboard query-cache invalidation storm causes slow widget loading",
+    "component": "Dashboard UI",
+    "components": [
+      "Dashboard UI"
+    ],
+    "description": "Every data refresh invalidates all cached widget queries tenant-wide, causing a burst of recomputation; dashboards take 30-60 s to render for large tenants.",
+    "error_signatures": [
+      "CacheInvalidateAll"
+    ],
+    "affected_min": "4.1.0",
+    "affected_max": "4.2.0",
+    "fixed_in": "4.2.1",
+    "target_fix": null,
+    "status": "Fixed",
+    "workaround_playbook": null,
+    "created": "2026-09-03",
+    "owner": "Dashboard Team"
+  },
+  {
+    "id": "BUG-2777",
+    "title": "Gateway memory leak in websocket keepalive handler",
+    "component": "Gateway",
+    "components": [
+      "Gateway"
+    ],
+    "description": "KeepaliveHandler retains closed channel references; heap grows ~200 MB/day until OOM and gateway node restarts.",
+    "error_signatures": [
+      "OutOfMemoryError",
+      "KeepaliveHandler"
+    ],
+    "affected_min": "4.0.0",
+    "affected_max": "4.0.2",
+    "fixed_in": "4.0.3",
+    "target_fix": null,
+    "status": "Fixed",
+    "workaround_playbook": null,
+    "created": "2026-03-17",
+    "owner": "Gateway Team"
+  },
+  {
+    "id": "BUG-3330",
+    "title": "PDF export truncates right-to-left (Hebrew) text in table cells",
+    "component": "Reporting & Export",
+    "components": [
+      "Reporting & Export"
+    ],
+    "description": "PdfRenderer measures glyph width with LTR shaping; RTL strings in table cells are clipped.",
+    "error_signatures": [
+      "PdfRenderer"
+    ],
+    "affected_min": "4.2.0",
+    "affected_max": "4.2.9",
+    "fixed_in": null,
+    "target_fix": null,
+    "status": "Open",
+    "workaround_playbook": null,
+    "created": "2026-11-12",
+    "owner": "Reporting Team"
+  },
+  {
+    "id": "BUG-3150",
+    "title": "Snowflake connector caches credentials until service restart",
+    "component": "Connectors",
+    "components": [
+      "Connectors"
+    ],
+    "description": "CredentialProvider caches secrets for the process lifetime; after password rotation, jobs fail with authentication errors until the connector service is restarted.",
+    "error_signatures": [
+      "Authentication failed",
+      "390100"
+    ],
+    "affected_min": "4.0.0",
+    "affected_max": "4.3.0",
+    "fixed_in": null,
+    "target_fix": null,
+    "status": "Won't Fix",
+    "workaround_playbook": "PB-071",
+    "created": "2026-07-05",
+    "owner": "Connectors Team"
+  }
+]

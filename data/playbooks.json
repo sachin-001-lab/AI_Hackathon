@@ -1,0 +1,311 @@
+[
+  {
+    "id": "PB-109",
+    "title": "Mitigating v4.2 Batch Worker Pool Exhaustion",
+    "type": "resolution",
+    "status": "approved",
+    "component": "Batch Sync",
+    "components": [
+      "Batch Sync",
+      "Gateway"
+    ],
+    "applies_min": "4.2.0",
+    "applies_max": "4.2.1",
+    "linked_bugs": [
+      "BUG-3312"
+    ],
+    "summary": "Verified configuration workaround for batch jobs stalling (~80%) with timeouts on v4.2 gateways.",
+    "steps": [
+      "Confirm signature: grep -c 'PoolLeaseTimeout' /var/log/nimbusflow/gateway.log (non-zero = match).",
+      "Check worker pool metrics: nfctl metrics batch.worker.pool.active should equal pool.max at stall time.",
+      "Set batch.worker.pool.max=96 in gateway.properties on every gateway node.",
+      "Set batch.worker.lease.release_on_slow_ack=true (introduced in 4.2.0 as hidden flag).",
+      "Perform a rolling restart: nfctl gateway restart --rolling.",
+      "Re-run the failed batch job and verify completion; attach logs to BUG-3312."
+    ],
+    "verification": "Job completes 100%; PoolLeaseTimeout count stays 0 for 24h.",
+    "updated": "2026-11-30"
+  },
+  {
+    "id": "PB-077",
+    "title": "Resolving report export hangs (serializer thread starvation)",
+    "type": "resolution",
+    "status": "approved",
+    "component": "Reporting & Export",
+    "components": [
+      "Reporting & Export"
+    ],
+    "applies_min": "4.0.0",
+    "applies_max": "4.1.2",
+    "linked_bugs": [
+      "BUG-2987"
+    ],
+    "summary": "Workaround and permanent fix for large CSV/XLSX exports that never complete.",
+    "steps": [
+      "Capture a thread dump during the hang: nfctl diag threaddump --service export.",
+      "Confirm xlsx-serializer threads are all in WAITING state.",
+      "Set export.serializer.threads=16 in export.properties.",
+      "Enable streaming export: export.streaming=true (bypasses nested futures).",
+      "Restart export service: nfctl service restart export.",
+      "Permanent fix: upgrade to 4.1.3 or later."
+    ],
+    "verification": "A >100k row export completes in < 2 minutes.",
+    "updated": "2026-08-24"
+  },
+  {
+    "id": "PB-088",
+    "title": "Fix SSO login loop via legacy token cache (v3.x only)",
+    "type": "resolution",
+    "status": "approved",
+    "component": "Auth / SSO",
+    "components": [
+      "Auth / SSO"
+    ],
+    "applies_min": "3.6.0",
+    "applies_max": "3.8.9",
+    "linked_bugs": [
+      "BUG-2710"
+    ],
+    "summary": "v3.x workaround: synchronous token cache writes. DO NOT apply on 4.x (flag removed).",
+    "steps": [
+      "Set auth.legacy_token_cache=true and auth.cache.write_mode=sync.",
+      "Restart auth service.",
+      "Upgrade to 3.9.0+ for permanent fix."
+    ],
+    "verification": "User reaches landing page after one IdP round-trip.",
+    "updated": "2025-04-11"
+  },
+  {
+    "id": "PB-131",
+    "title": "SSO / login loop diagnostic data collection (v4.x)",
+    "type": "diagnostic",
+    "status": "approved",
+    "component": "Auth / SSO",
+    "components": [
+      "Auth / SSO"
+    ],
+    "applies_min": "4.0.0",
+    "applies_max": "4.3.9",
+    "linked_bugs": [],
+    "summary": "Data-collection playbook for authentication redirect loops on 4.x. Does not assert a root cause.",
+    "steps": [
+      "Collect a browser HAR file covering the full login attempt (include IdP redirects).",
+      "Export auth service logs at DEBUG for the time window: nfctl logs auth --level debug --since 30m.",
+      "Record IdP (Okta/Azure AD) SAML response and check NotBefore/NotOnOrAfter vs server clock (NTP).",
+      "Check session cookie attributes (SameSite, Secure, Domain) in the HAR response headers.",
+      "Note reverse proxy / load balancer in front of the gateway and any header rewriting.",
+      "Escalate bundle to Identity Team if no known bug matches."
+    ],
+    "verification": "Diagnostic bundle attached to case.",
+    "updated": "2026-11-17"
+  },
+  {
+    "id": "PB-140",
+    "title": "UI rendering anomaly diagnostic data collection",
+    "type": "diagnostic",
+    "status": "approved",
+    "component": "Dashboard UI",
+    "components": [
+      "Dashboard UI"
+    ],
+    "applies_min": "4.0.0",
+    "applies_max": "4.3.9",
+    "linked_bugs": [],
+    "summary": "Generic evidence collection for widgets/charts displaying incorrectly. No root cause asserted.",
+    "steps": [
+      "Capture screenshot + browser console log (F12 > Console) while reproducing.",
+      "Record browser, version, OS, browser language/locale and display scaling.",
+      "Reproduce with a different locale/user to isolate user-specific settings.",
+      "Export widget definition JSON: Dashboard > Widget menu > Export definition.",
+      "Collect HAR file of the dashboard load.",
+      "Open engineering escalation with bundle if no known bug matches."
+    ],
+    "verification": "Reproduction matrix completed.",
+    "updated": "2026-10-23"
+  },
+  {
+    "id": "PB-150",
+    "title": "Performance degradation / hang diagnostic bundle",
+    "type": "diagnostic",
+    "status": "approved",
+    "component": "Gateway",
+    "components": [
+      "Gateway",
+      "Batch Sync",
+      "Reporting & Export"
+    ],
+    "applies_min": "4.0.0",
+    "applies_max": "4.3.9",
+    "linked_bugs": [],
+    "summary": "Collect thread dumps, metrics and logs for any hang/stall/slowness before root-cause analysis.",
+    "steps": [
+      "Take 3 thread dumps 10 s apart: nfctl diag threaddump --all.",
+      "Export metrics for the last 2h: nfctl metrics export --since 2h.",
+      "Collect gateway and service logs: nfctl diag bundle --since 2h.",
+      "Record recent changes (upgrade, config, network) and exact timestamps."
+    ],
+    "verification": "Bundle uploaded.",
+    "updated": "2026-10-13"
+  },
+  {
+    "id": "PB-060",
+    "title": "Handling HTTP 429 Too Many Requests from Public API",
+    "type": "resolution",
+    "status": "approved",
+    "component": "Public API",
+    "components": [
+      "Public API"
+    ],
+    "applies_min": "4.0.0",
+    "applies_max": "4.2.9",
+    "linked_bugs": [
+      "BUG-3001"
+    ],
+    "summary": "Configure client back-off and temporary quota raise while BUG-3001 is open.",
+    "steps": [
+      "Confirm X-RateLimit-Remaining=0 and Retry-After header in client logs.",
+      "Advise client to use exponential back-off honoring Retry-After.",
+      "Temporary tenant quota raise: nfctl tenant quota set --api-rpm 2x (requires lead approval)."
+    ],
+    "verification": "429 rate < 1%.",
+    "updated": "2026-10-08"
+  },
+  {
+    "id": "PB-064",
+    "title": "Recovering agent from disk-full crash loop",
+    "type": "resolution",
+    "status": "approved",
+    "component": "Agent",
+    "components": [
+      "Agent"
+    ],
+    "applies_min": "3.9.0",
+    "applies_max": "4.0.9",
+    "linked_bugs": [
+      "BUG-2899"
+    ],
+    "summary": "Free space and fix log rotation for agents on 3.9-4.0.",
+    "steps": [
+      "Free disk space below 85% (purge /var/lib/nimbusagent/spool/*.old).",
+      "Set agent.log.max_size=200MB.",
+      "Restart agent.",
+      "Upgrade to 4.1.0+."
+    ],
+    "verification": "Collector stable for 1h.",
+    "updated": "2026-02-25"
+  },
+  {
+    "id": "PB-071",
+    "title": "Connector credential rotation procedure",
+    "type": "resolution",
+    "status": "approved",
+    "component": "Connectors",
+    "components": [
+      "Connectors"
+    ],
+    "applies_min": "4.0.0",
+    "applies_max": "4.3.9",
+    "linked_bugs": [
+      "BUG-3150"
+    ],
+    "summary": "Rotate connector passwords without auth failures.",
+    "steps": [
+      "Update secret in Admin > Connector Vault.",
+      "Restart connector service: nfctl service restart connectors.",
+      "Run connection test from connector page."
+    ],
+    "verification": "Connection test green.",
+    "updated": "2026-07-15"
+  },
+  {
+    "id": "PB-095",
+    "title": "Scheduler DST transition verification",
+    "type": "resolution",
+    "status": "approved",
+    "component": "Scheduler",
+    "components": [
+      "Scheduler"
+    ],
+    "applies_min": "3.8.0",
+    "applies_max": "4.1.1",
+    "linked_bugs": [
+      "BUG-2650"
+    ],
+    "summary": "Re-run skipped jobs and switch triggers to UTC.",
+    "steps": [
+      "List misfired jobs: nfctl scheduler misfires --since 48h.",
+      "Re-trigger skipped jobs manually.",
+      "Set scheduler.timezone=UTC.",
+      "Upgrade to 4.1.2+."
+    ],
+    "verification": "No misfires next DST.",
+    "updated": "2025-11-17"
+  },
+  {
+    "id": "PB-102",
+    "title": "Draining notification queue backlog",
+    "type": "resolution",
+    "status": "approved",
+    "component": "Notifications",
+    "components": [
+      "Notifications"
+    ],
+    "applies_min": "4.1.0",
+    "applies_max": "4.2.1",
+    "linked_bugs": [
+      "BUG-3120"
+    ],
+    "summary": "Enable SMTP connection pooling to drain delayed alert emails.",
+    "steps": [
+      "Check queue depth: nfctl notifications queue-depth.",
+      "Set smtp.pool.enabled=true, smtp.pool.size=5.",
+      "Restart notification service."
+    ],
+    "verification": "Queue depth < 100.",
+    "updated": "2026-11-07"
+  },
+  {
+    "id": "PB-115",
+    "title": "TLS handshake troubleshooting for database connectors",
+    "type": "resolution",
+    "status": "approved",
+    "component": "Connectors",
+    "components": [
+      "Connectors"
+    ],
+    "applies_min": "4.0.0",
+    "applies_max": "4.3.9",
+    "linked_bugs": [
+      "BUG-3205"
+    ],
+    "summary": "Diagnose and work around TLS handshake failures between connectors and databases.",
+    "steps": [
+      "Run nfctl connector tls-probe --target <host:port> and note offered ciphers.",
+      "If only TLS_RSA suites offered, set connector.jvm.tls.legacy_ciphers=true (temporary).",
+      "Ask DBA to enable ECDHE cipher suites (permanent)."
+    ],
+    "verification": "Probe succeeds.",
+    "updated": "2026-11-22"
+  },
+  {
+    "id": "PB-120",
+    "title": "Tuning gateway JVM heap for large sync jobs (DRAFT)",
+    "type": "resolution",
+    "status": "draft",
+    "component": "Gateway",
+    "components": [
+      "Gateway",
+      "Batch Sync"
+    ],
+    "applies_min": "4.0.0",
+    "applies_max": "4.2.9",
+    "linked_bugs": [],
+    "summary": "Unreviewed community notes: increasing heap may help slow batch syncs.",
+    "steps": [
+      "Set -Xmx to 75% of node memory.",
+      "Restart gateway."
+    ],
+    "verification": "Not verified.",
+    "updated": "2026-09-23"
+  }
+]

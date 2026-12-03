@@ -1,0 +1,56 @@
+[
+  {
+    "id": "CASE-9110",
+    "scenario": "S1 - Historical case + playbook (non-technical language)",
+    "customer": "Northwind Health",
+    "severity": "Sev 3",
+    "version": "",
+    "component": "",
+    "text": "Hi team, ever since the update on Tuesday, whenever our finance folks try to download the big monthly report into Excel the screen just keeps spinning and nothing ever downloads. Smaller reports seem fine. We're on 4.1.1 I think. Can you help? Thanks!"
+  },
+  {
+    "id": "CASE-9104",
+    "scenario": "S2 - Active incident & concurrent case detection",
+    "customer": "Acme Logistics",
+    "severity": "Sev 2",
+    "version": "",
+    "component": "",
+    "text": "Since upgrading our gateway nodes to v4.2 last night, nightly batch syncs stall at 80% with a timeout warning, even though CPU and memory look normal."
+  },
+  {
+    "id": "CASE-9112",
+    "scenario": "S3a - Version mismatch guardrail (newer version)",
+    "customer": "Kestrel Airlines",
+    "severity": "Sev 2",
+    "version": "",
+    "component": "",
+    "text": "Our users can't get into the portal anymore. After we moved to 4.3 over the weekend, clicking 'Sign in with Okta' just bounces them back to the login page again and again. Happens in Chrome and Edge. Nothing changed on the Okta side."
+  },
+  {
+    "id": "CASE-9115",
+    "scenario": "S3b - Novel issue, no exact match",
+    "customer": "Sable Energy",
+    "severity": "Sev 3",
+    "version": "",
+    "component": "",
+    "text": "Since moving to version 4.3, the heatmap widget on our Operations dashboard shows solid purple squares instead of values, but only for colleagues in Riyadh whose browser language is Arabic. English users see it correctly."
+  },
+  {
+    "id": "CASE-9118",
+    "scenario": "Extra - Vocabulary gap (credentials)",
+    "customer": "Maple Education",
+    "severity": "Sev 3",
+    "version": "4.2.1",
+    "component": "",
+    "text": "Our Snowflake data stopped refreshing this morning, the job says authentication failed. Our security team changes passwords every 90 days and did it yesterday."
+  },
+  {
+    "id": "CASE-9120",
+    "scenario": "Extra - Vocabulary gap (API throttling)",
+    "customer": "Harbor Insurance",
+    "severity": "Sev 3",
+    "version": "4.2.0",
+    "component": "",
+    "text": "Our new integration keeps getting rejected by your API with a 'too many requests' message and it gets worse when our system retries."
+  }
+]
